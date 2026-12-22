@@ -193,6 +193,9 @@ export function useCountdown({ onComplete, tickMs = 250 } = {}) {
       const left = Math.max(0, endAtRef.current - Date.now());
       setRemainingMs(left);
       if (left === 0) {
+        // Stop NOW. Waiting for the effect cleanup is too late: another tick
+        // can fire before React re-renders, and onComplete would run twice.
+        clearInterval(id);
         setStatus('done');
         onCompleteRef.current?.();
       }
@@ -372,7 +375,10 @@ function AlignedCountdownDemo() {
  *    interval. It's not UI; use a ref.
  * 5. Calling onComplete inside a setState updater: updaters must be pure
  *    (StrictMode calls them twice → callback fires twice).
- * 6. Rounding down: 4.9s left shows 00:00:04 and "00:00:00" appears for a
+ * 6. Relying only on the effect cleanup to stop the interval at zero. The
+ *    cleanup runs after the next render; a tick that fires before it calls
+ *    onComplete a second time. Clear the interval inside the tick at 0.
+ * 7. Rounding down: 4.9s left shows 00:00:04 and "00:00:00" appears for a
  *    whole second before done. Round up with Math.ceil.
  */
 

@@ -225,7 +225,7 @@ Also `permanentRedirect()` (308) and `redirects` in `next.config` for static rul
 4. **What's the difference between `router.refresh()` and `router.push(samePath)`?** `refresh` re-runs Server Components for the current route and merges the result, preserving client state and scroll; `push` adds a history entry.
 5. **Can `page.tsx` and `route.ts` be in the same folder?** No — both would claim the same URL; Next errors.
 6. **How do active links work?** `usePathname()` in a client `NavLink` component and compare with `href`; or `useSelectedLayoutSegment()` inside a layout.
-7. **What does `prefetch={false}` do?** Disables viewport prefetch (hover may still prefetch in newer versions); useful for huge lists of links to dynamic pages.
+7. **What does `prefetch={false}` do?** In the App Router it turns prefetching off completely, on viewport entry and on hover (in the Pages Router, hover still prefetched). Useful for huge lists of links to dynamic pages. The default (`null`/`"auto"`) prefetches static routes fully and dynamic routes down to the nearest `loading.tsx`; `prefetch={true}` prefetches the full dynamic route too.
 
 ## 6. Common mistakes and misconceptions
 - **Importing `useRouter` from `next/router` in the App Router** — that's the Pages Router hook; use `next/navigation`.

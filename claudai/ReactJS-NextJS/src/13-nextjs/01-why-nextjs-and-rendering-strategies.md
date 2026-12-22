@@ -78,7 +78,7 @@ export default async function ProductsPage() {
   return <ProductGrid products={products} />;
 }
 ```
-On-demand ISR (e.g. from a CMS webhook or after a mutation) uses `revalidatePath('/products')` or `revalidateTag('products')` — see Q04 and Q05.
+On-demand ISR (e.g. from a CMS webhook or after a mutation) uses `revalidatePath('/products')` or `revalidateTag('products')` (Next 16 wants a second argument, e.g. `revalidateTag('products', 'max')`) — see Q04 and Q05.
 
 **SSR — dynamic, rendered per request.** Reading request data makes the route dynamic.
 ```tsx
