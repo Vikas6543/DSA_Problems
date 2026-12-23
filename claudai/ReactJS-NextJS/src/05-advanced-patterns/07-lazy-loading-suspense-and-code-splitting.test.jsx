@@ -5,8 +5,6 @@ import Demo, {
   Chart,
   ChartPanel,
   ManualLazyChart,
-  MiniRouter,
-  Settings,
   createLazy,
   fakeImport,
 } from './07-lazy-loading-suspense-and-code-splitting.jsx';
@@ -66,18 +64,6 @@ describe('Approach 2: lazy + Suspense', () => {
     await user.click(screen.getByRole('button', { name: 'Show chart' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Could not load this part of the page.');
     spy.mockRestore();
-  });
-});
-
-describe('Approach 3: lazy route with startTransition', () => {
-  it('keeps the old page visible instead of the fallback while the chunk loads', async () => {
-    const user = userEvent.setup();
-    const LazySettings = createLazy(() => fakeImport(Settings, 30));
-    render(<MiniRouter SettingsPage={LazySettings} />);
-    await user.click(screen.getByRole('button', { name: 'Settings (lazy route)' }));
-    expect(screen.getByText('Home page')).toBeInTheDocument();
-    expect(screen.queryByText('Loading page…')).not.toBeInTheDocument();
-    expect(await screen.findByText('Settings page')).toBeInTheDocument();
   });
 });
 

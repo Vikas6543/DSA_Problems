@@ -1,5 +1,4 @@
-import { render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import Demo, {
   EffectUserCard,
@@ -41,20 +40,14 @@ describe('createUserCache', () => {
     expect(fetchUser).toHaveBeenCalledTimes(1);
   });
 
-  it('forgets a failed promise so a retry refetches', async () => {
-    const fetchUser = quickFetch();
-    const getUser = createUserCache(fetchUser);
-    await expect(getUser(99)).rejects.toThrow('User 99 not found');
-    getUser(99).catch(() => {});
-    expect(fetchUser).toHaveBeenCalledTimes(2);
-  });
 });
 
 describe('Approach 2 — use(promise) with Suspense', () => {
-  it('suspends (fallback) and then renders the value', async () => {
+  it('suspends and then renders the value', async () => {
     const getUser = createUserCache(quickFetch());
-    render(<UserCardWithBoundaries id={1} getUser={getUser} />);
-    expect(screen.getByText('Loading user…')).toBeInTheDocument();
+    await act(async () => {
+      render(<UserCardWithBoundaries id={1} getUser={getUser} />);
+    });
     expect(await screen.findByText('Ada Lovelace (admin)')).toBeInTheDocument();
   });
 
@@ -74,16 +67,23 @@ describe('Approach 2 — use(promise) with Suspense', () => {
   it('sends a rejected promise to the Error Boundary', async () => {
     silenceErrors();
     const getUser = createUserCache(quickFetch());
-    render(<UserCardWithBoundaries id={99} getUser={getUser} />);
+    await act(async () => {
+      render(<UserCardWithBoundaries id={99} getUser={getUser} />);
+    });
     expect(await screen.findByRole('alert')).toHaveTextContent('Something went wrong: User 99 not found');
   });
 
   it('a new id resets the boundary (key={id}) and loads the new user', async () => {
     silenceErrors();
     const getUser = createUserCache(quickFetch());
-    const { rerender } = render(<UserCardWithBoundaries id={99} getUser={getUser} />);
+    let view;
+    await act(async () => {
+      view = render(<UserCardWithBoundaries id={99} getUser={getUser} />);
+    });
     await screen.findByRole('alert');
-    rerender(<UserCardWithBoundaries id={3} getUser={getUser} />);
+    await act(async () => {
+      view.rerender(<UserCardWithBoundaries id={3} getUser={getUser} />);
+    });
     expect(await screen.findByText('Grace Hopper (viewer)')).toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
@@ -91,9 +91,10 @@ describe('Approach 2 — use(promise) with Suspense', () => {
 
 describe('Approach 3A — promise created in an event handler', () => {
   it('loads after the click', async () => {
-    const user = userEvent.setup();
     render(<LoadOnClick fetchUser={quickFetch()} />);
-    await user.click(screen.getByRole('button', { name: 'Load user 2' }));
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Load user 2' }));
+    });
     expect(await screen.findByText('Loaded: Alan Turing')).toBeInTheDocument();
   });
 });

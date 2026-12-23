@@ -150,7 +150,9 @@ export function EffectUserCard({ id, fetchUser = fakeFetchUser }) {
  *     (and the Suspense) when the id changes, so an old error doesn't stick.
  *   - The cache lives outside the component (module level in real apps, or
  *     created once with useState(() => createUserCache()) as in the Demo).
- *     A failed promise is removed from the cache so a later retry can refetch.
+ *     A failed promise STAYS cached (so the retry render sees the same
+ *     rejected promise and throws to the boundary); getUser.invalidate(id)
+ *     removes it when the user explicitly retries.
  *
  * Dry run (id=1, then a second card with id=1):
  *   card A: getUser(1) → P (new) → use(P) suspends → fallback
@@ -166,11 +168,16 @@ export function createUserCache(fetchUser = fakeFetchUser) {
   function getUser(id) {
     if (!cache.has(id)) {
       const promise = fetchUser(id);
-      promise.catch(() => cache.delete(id)); // allow a retry after a failure
+      promise.catch(() => {}); // avoid an "unhandled rejection"; use() still sees the error
       cache.set(id, promise);
     }
     return cache.get(id);
   }
+  // Do NOT evict a failed promise automatically: React re-renders after the
+  // rejection, and an evicted entry would hand use() a NEW pending promise →
+  // it suspends again forever and the Error Boundary never shows. Evict
+  // explicitly when the user clicks "Retry".
+  getUser.invalidate = (id) => cache.delete(id);
   getUser.clear = () => cache.clear();
   return getUser;
 }
@@ -313,12 +320,14 @@ export function RoleBadgeWithUseContext({ role }) {
  * 3. No Suspense boundary above → the whole app (or the nearest boundary far
  *    up) shows the fallback.
  * 4. No Error Boundary → a rejected promise crashes the tree.
- * 5. Caching failed promises forever → the user can never retry.
+ * 5. Evicting a failed promise inside .catch → the retry render gets a new
+ *    pending promise and suspends forever (no error UI). Keep it cached and
+ *    invalidate it when the user clicks Retry.
  * 6. Wrapping `use` in try/catch.
  */
 
 // ==========================================================================
-// 7. RUN & TEST
+// 7. RUN IT
 // ==========================================================================
 // Demo: `npm run dev`, then open this question in the gallery.
 // Tests: `npm test -- 03-use-api-with-promises-and-context`.

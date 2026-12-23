@@ -193,7 +193,7 @@ export function ControlledProfileForm({ onSubmit = () => {}, initialValues = EMP
  */
 export function UncontrolledProfileForm({ onSubmit = () => {}, defaults = EMPTY }) {
   const nameRef = useRef(null);
-  const [refValue, setRefValue] = useState(''); // only to display the ref read
+  const [nameOnFocusCheck, setNameOnFocusCheck] = useState(''); // only to display the ref read
 
   function handleSubmit(e) {
     e.preventDefault();
@@ -275,10 +275,9 @@ export function UncontrolledProfileForm({ onSubmit = () => {}, defaults = EMPTY 
  */
 
 // ==========================================================================
-// 7. RUN & TEST
+// 7. RUN IT
 // ==========================================================================
 // Demo: `npm run dev`, then open this question in the gallery.
-// Tests: `npm test -- 07-controlled-vs-uncontrolled-inputs`.
 export default function Demo() {
   const [saved, setSaved] = useState(null);
   return (
